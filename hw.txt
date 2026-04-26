@@ -1,0 +1,105 @@
+---P1---
+
+CREATE SCHEMA IF NOT EXISTS pandemic;
+USE pandemic;
+
+---P2---
+
+SELECT COUNT(*) FROM infectious_cases;
+
+CREATE TABLE IF NOT EXISTS countries (                                                                                  
+  id INT AUTO_INCREMENT PRIMARY KEY,                                                                                
+  Entity VARCHAR(255),                                                                                              
+  Code VARCHAR(10)                                                                                                  
+);
+INSERT INTO countries (Entity, Code)                                                                                    
+SELECT DISTINCT Entity, Code FROM infectious_cases;
+
+CREATE TABLE IF NOT EXISTS infectious_cases_normalized (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entity_id INT,
+    year INT,
+    Number_yaws TEXT,
+    polio_cases TEXT,
+    cases_guinea_worm TEXT,
+    Number_rabies TEXT,
+    Number_malaria TEXT,
+    Number_hiv TEXT,
+    Number_tuberculosis TEXT,
+    Number_smallpox TEXT,
+    Number_cholera_cases TEXT,
+    FOREIGN KEY (entity_id) REFERENCES countries(id)
+);
+
+INSERT INTO infectious_cases_normalized (
+    entity_id,
+    year,
+    Number_yaws,
+    polio_cases,
+    cases_guinea_worm,
+    Number_rabies,
+    Number_malaria,
+    Number_hiv,
+    Number_tuberculosis,
+    Number_smallpox,
+    Number_cholera_cases
+)
+SELECT 
+    c.id,
+    ic.Year,
+    ic.Number_yaws,
+    ic.polio_cases,
+    ic.cases_guinea_worm,
+    ic.Number_rabies,
+    ic.Number_malaria,
+    ic.Number_hiv,
+    ic.Number_tuberculosis,
+    ic.Number_smallpox,
+    ic.Number_cholera_cases
+FROM infectious_cases AS ic
+JOIN countries AS c
+ON ic.Entity = c.entity
+AND ic.Code = c.code;
+
+---P3---
+
+SELECT entity_id,
+       AVG(Number_rabies) AS Avarage,
+       MIN(Number_rabies) AS Minimal,
+       MAX(Number_rabies) AS Maximum,
+       SUM(Number_rabies) AS Summery
+FROM infectious_cases_normalized
+WHERE Number_rabies <> ''
+GROUP BY entity_id
+ORDER BY AVG(Number_rabies) DESC
+LIMIT 10;
+
+---P4---
+
+SELECT Year AS 'Recorded Date',
+       MAKEDATE(Year, 1) as 'Changed Recorded Date',
+       CURDATE() AS 'Current Date',
+       TIMESTAMPDIFF(YEAR, MAKEDATE(Year, 1), CURDATE()) AS 'Difference (years)'
+FROM infectious_cases;
+
+---P5---
+
+DROP FUNCTION IF EXISTS difference;
+
+DELIMITER //
+
+CREATE FUNCTION difference(year INT)
+RETURNS INT
+NO SQL
+DETERMINISTIC
+BEGIN
+    DECLARE result INT;
+    SET result = TIMESTAMPDIFF(YEAR, MAKEDATE(year, 1), CURDATE());
+    RETURN result;
+END //
+
+DELIMITER ;
+
+SELECT Year AS 'Recorded Year',
+       difference(Year) AS 'Difference'
+FROM infectious_cases;
