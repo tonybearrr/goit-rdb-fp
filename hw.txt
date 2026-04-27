@@ -76,11 +76,19 @@ LIMIT 10;
 
 ---P4---
 
-SELECT Year AS 'Recorded Date',
-       MAKEDATE(Year, 1) as 'Changed Recorded Date',
-       CURDATE() AS 'Current Date',
-       TIMESTAMPDIFF(YEAR, MAKEDATE(Year, 1), CURDATE()) AS 'Difference (years)'
-FROM infectious_cases;
+ALTER TABLE infectious_cases_normalized                                                                                          
+  ADD COLUMN given_date DATE,                                                                                        
+  ADD COLUMN today DATE default (CURRENT_DATE),                                                                                      
+  ADD COLUMN diff_year INT;
+																													
+UPDATE infectious_cases_normalized                                                                                               
+SET given_date = MAKEDATE(Year, 1),                                                                                    
+	diff_year = TIMESTAMPDIFF(YEAR, MAKEDATE(Year, 1), CURDATE())
+WHERE id >= 0;
+
+SELECT year, given_date, today, diff_year
+FROM infectious_cases_normalized
+LIMIT 50;
 
 ---P5---
 
